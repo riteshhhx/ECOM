@@ -294,10 +294,6 @@
         <section class="slide active" data-transition="cube" data-camera="0,0,28">
             <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                 <div class="lg:col-span-7 space-y-5">
-                    <div class="anim-item inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15 text-sky-300 text-xs font-semibold tracking-wide glow-badge">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                        ECONOMIC SURVEY 2025–26 • CHAPTER 7 ANALYSIS
-                    </div>
                     <h1 class="anim-item delay-1 text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.08] bg-gradient-to-br from-white via-slate-100 to-sky-300 bg-clip-text text-transparent">
                         Services: From Stability to New Frontiers
                     </h1>
@@ -1059,6 +1055,20 @@
 
     </main>
 
+    <!-- Subtle Minimal Floating Navigation Arrows -->
+    <div class="fixed bottom-5 right-5 z-40 flex items-center gap-1.5 bg-slate-900/65 backdrop-blur-xl border border-white/15 p-1.5 rounded-full shadow-2xl">
+        <button onclick="prevSlide()" title="Previous Slide (Left Arrow)" class="w-9 h-9 rounded-full hover:bg-white/15 active:scale-95 text-slate-200 flex items-center justify-center transition">
+            <i class="fa-solid fa-chevron-left text-xs"></i>
+        </button>
+        <span id="slide-counter" class="px-2 text-xs font-mono font-semibold text-sky-400">01 / 12</span>
+        <button onclick="nextSlide()" title="Next Slide (Right Arrow)" class="w-9 h-9 rounded-full hover:bg-white/15 active:scale-95 text-slate-200 flex items-center justify-center transition">
+            <i class="fa-solid fa-chevron-right text-xs"></i>
+        </button>
+        <button onclick="toggleOverview()" title="All Slides Grid (G)" class="w-9 h-9 rounded-full hover:bg-white/15 active:scale-95 text-slate-300 flex items-center justify-center transition border-l border-white/10 pl-0.5">
+            <i class="fa-solid fa-grip text-xs"></i>
+        </button>
+    </div>
+
     <!-- Slide Deck Grid Overview Modal -->
     <div id="overview-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xl hidden flex-col items-center justify-center p-6">
         <div class="max-w-5xl w-full space-y-4">
@@ -1601,13 +1611,42 @@
             }
         }
 
-        // Keyboard & Touch Swipe Navigation
+        function nextSlide() {
+            goToSlide(currentSlide + 1);
+        }
+
+        function prevSlide() {
+            goToSlide(currentSlide - 1);
+        }
+
+        function toggleOverview() {
+            const modal = document.getElementById('overview-modal');
+            if (!modal) return;
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // Keyboard, Wheel & Touch Swipe Navigation
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
-            if (e.key === 'ArrowLeft') prevSlide();
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                e.preventDefault();
+                nextSlide();
+            }
+            if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault();
+                prevSlide();
+            }
+            if (e.key.toLowerCase() === 'g') {
+                toggleOverview();
+            }
             if (e.key === 'Escape') {
                 const modal = document.getElementById('overview-modal');
-                if (!modal.classList.contains('hidden')) toggleOverview();
+                if (modal && !modal.classList.contains('hidden')) toggleOverview();
             }
         });
 
