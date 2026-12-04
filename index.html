@@ -1,0 +1,1743 @@
+<title>Services: From Stability to New Frontiers | Framer 3D Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for 3D Background Engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono for Framer-like Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Crisp Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #38bdf8;
+            --secondary: #818cf8;
+            --accent: #f59e0b;
+            --emerald: #10b981;
+            --rose: #f43f5e;
+            --bg-dark: #03050a;
+            --card-bg: rgba(12, 16, 28, 0.68);
+            --card-border: rgba(255, 255, 255, 0.11);
+            --framer-spring: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #f8fafc;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            letter-spacing: -0.025em;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Framer Ambient Mesh Gradient Orbs */
+        .ambient-mesh {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(110px);
+            opacity: 0.32;
+            animation: floatOrb 18s infinite alternate ease-in-out;
+        }
+        .orb-1 { width: 45vw; height: 45vw; background: radial-gradient(circle, #0284c7, transparent 70%); top: -12%; left: -8%; }
+        .orb-2 { width: 40vw; height: 40vw; background: radial-gradient(circle, #4f46e5, transparent 70%); bottom: -15%; right: -5%; animation-delay: -6s; }
+        .orb-3 { width: 30vw; height: 30vw; background: radial-gradient(circle, #059669, transparent 70%); top: 40%; left: 45%; opacity: 0.18; animation-delay: -12s; }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(40px, -30px) scale(1.12); }
+        }
+
+        /* Subtle Framer Dot Grid Overlay */
+        .bg-dot-grid {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+            background-size: 28px 28px;
+            mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+            -webkit-mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+        }
+
+        /* 3D WebGL Canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* 3D Perspective Stage */
+        #stage {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            perspective: 2000px;
+            transform-style: preserve-3d;
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        /* Individual Slide Container with Framer Spring Physics */
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            backface-visibility: hidden;
+            transform-style: preserve-3d;
+            transition: transform 0.95s var(--framer-spring), opacity 0.65s ease, filter 0.65s ease;
+            filter: blur(8px);
+        }
+
+        @media (max-width: 768px) {
+            .slide {
+                padding: 1.5rem 1rem;
+                overflow-y: auto;
+                justify-content: flex-start;
+            }
+        }
+
+        .slide.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) scale(1);
+            filter: blur(0px);
+            z-index: 20;
+        }
+
+        /* 3D Transition Variants */
+        .slide.prev-cube { transform: translate3d(-55%, 0, -450px) rotateY(-55deg) scale(0.86); }
+        .slide.next-cube { transform: translate3d(55%, 0, -450px) rotateY(55deg) scale(0.86); }
+        .slide.prev-flip { transform: translate3d(0, -45%, -380px) rotateX(50deg) scale(0.86); }
+        .slide.next-flip { transform: translate3d(0, 45%, -380px) rotateX(-50deg) scale(0.86); }
+        .slide.prev-zoom { transform: translate3d(0, 0, 450px) scale(1.2); }
+        .slide.next-zoom { transform: translate3d(0, 0, -650px) scale(0.68); }
+
+        /* Framer Bento Glass Cards with Cursor Spotlight & 3D Tilt */
+        .glass-card {
+            position: relative;
+            background: linear-gradient(165deg, rgba(22, 29, 48, 0.78) 0%, rgba(10, 14, 24, 0.85) 100%);
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border: 1px solid var(--card-border);
+            border-radius: 1.35rem;
+            box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+            transition: transform 0.25s var(--framer-spring), border-color 0.3s ease, box-shadow 0.3s ease;
+            transform-style: preserve-3d;
+            overflow: hidden;
+        }
+
+        /* Specular Mouse-Tracking Glow inside Framer Cards */
+        .glass-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(450px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(56, 189, 248, 0.14), transparent 45%);
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .glass-card:hover::before {
+            opacity: 1;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 30px 70px -10px rgba(0, 0, 0, 0.8), 0 0 30px rgba(56, 189, 248, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.24);
+        }
+
+        /* Editorial Image Framing (Framer Media Style) */
+        .framer-media-frame {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 16px 35px rgba(0, 0, 0, 0.5);
+        }
+        .framer-media-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.8s var(--framer-spring), filter 0.5s ease;
+        }
+        .glass-card:hover .framer-media-frame img,
+        .framer-media-frame:hover img {
+            transform: scale(1.06);
+        }
+
+        /* Staggered Spring Entrance Animations */
+        .slide .anim-item {
+            opacity: 0;
+            transform: translateY(28px) scale(0.97) translateZ(-20px);
+            transition: opacity 0.7s var(--framer-spring), transform 0.85s var(--framer-spring);
+        }
+
+        .slide.active .anim-item {
+            opacity: 1;
+            transform: translateY(0) scale(1) translateZ(0);
+        }
+
+        .delay-1 { transition-delay: 0.08s !important; }
+        .delay-2 { transition-delay: 0.16s !important; }
+        .delay-3 { transition-delay: 0.24s !important; }
+        .delay-4 { transition-delay: 0.32s !important; }
+        .delay-5 { transition-delay: 0.40s !important; }
+
+        /* Animated Chart Bars */
+        .chart-bar-fill {
+            width: 0%;
+            transition: width 1.15s var(--framer-spring);
+        }
+        .slide.active .chart-bar-fill {
+            width: var(--target-width);
+        }
+
+        .chart-col-fill {
+            height: 0%;
+            transition: height 1.15s var(--framer-spring);
+        }
+        .slide.active .chart-col-fill {
+            height: var(--target-height);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
+
+        /* Pulse Glow */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.25); }
+            50% { box-shadow: 0 0 28px rgba(56, 189, 248, 0.6); }
+        }
+        .glow-badge {
+            animation: pulseGlow 3s infinite ease-in-out;
+        }
+
+        /* 3D Isometric Cube Bar Effect */
+        .iso-bar {
+            position: relative;
+            background: linear-gradient(135deg, #38bdf8, #3b82f6);
+            border-radius: 8px 8px 3px 3px;
+            box-shadow: 4px 0 0 #1d4ed8, 0 -3px 0 #7dd3fc;
+        }
+        .iso-bar-amber {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            box-shadow: 4px 0 0 #b45309, 0 -3px 0 #fde68a;
+        }
+        .iso-bar-rose {
+            background: linear-gradient(135deg, #fb7185, #e11d48);
+            box-shadow: 4px 0 0 #9f1239, 0 -3px 0 #fecdd3;
+        }
+        .iso-bar-emerald {
+            background: linear-gradient(135deg, #34d399, #10b981);
+            box-shadow: 4px 0 0 #047857, 0 -3px 0 #a7f3d0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Framer Ambient Mesh & Dot Matrix -->
+    <div class="ambient-mesh">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+    <div class="bg-dot-grid"></div>
+
+    <!-- Three.js Dynamic 3D Background -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Main 3D Presentation Stage -->
+    <main id="stage">
+
+        <!-- SLIDE 1: TITLE & EXECUTIVE THESIS (WITH HERO BENTO IMAGERY) -->
+        <section class="slide active" data-transition="cube" data-camera="0,0,28">
+            <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="anim-item inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15 text-sky-300 text-xs font-semibold tracking-wide glow-badge">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        ECONOMIC SURVEY 2025–26 • CHAPTER 7 ANALYSIS
+                    </div>
+                    <h1 class="anim-item delay-1 text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.08] bg-gradient-to-br from-white via-slate-100 to-sky-300 bg-clip-text text-transparent">
+                        Services: From Stability to New Frontiers
+                    </h1>
+                    <p class="anim-item delay-2 text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+                        A critical managerial economics evaluation testing official claims against six theoretical lenses: Structural Transformation, Baumol's Cost Disease, Lewis Dualism, GATS Trade, Institutional Exit/Voice, and Schumpeterian Creative Destruction.
+                    </p>
+                    <div class="anim-item delay-3 p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 to-orange-500/5 border border-amber-400/25 text-xs sm:text-sm text-amber-100 flex items-start gap-3">
+                        <i class="fa-solid fa-sparkles text-amber-400 mt-0.5"></i>
+                        <div>
+                            <strong class="text-amber-300">Central Thesis:</strong> India's next phase depends less on adding new services than on converting a stable, export-led, skill-intensive enclave into a broad-based, productive, and inclusive engine.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Framer Bento Hero Card: High-Res Skyline Image + 3D KPI Matrix -->
+                <div class="lg:col-span-5 space-y-3.5 anim-item delay-3">
+                    <div class="glass-card p-2.5 framer-tilt">
+                        <div class="framer-media-frame h-44 sm:h-48 relative">
+                            <img src="https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=1000&q=80" alt="Modern Indian Financial & Tech Skyline" onerror="this.src='https://placehold.co/800x400/0f172a/38bdf8?text=India+Services+Economy'">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent"></div>
+                            <div class="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between">
+                                <div>
+                                    <span class="px-2 py-0.5 rounded-md bg-sky-500/30 backdrop-blur-md border border-sky-400/40 text-[10px] font-mono text-sky-200 uppercase">Macro Anchor</span>
+                                    <div class="text-sm font-bold text-white mt-0.5">India's Digital & Financial Engine</div>
+                                </div>
+                                <span class="text-xs font-mono text-emerald-400 bg-slate-950/80 px-2 py-1 rounded-lg border border-white/10">FY26 Est.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="glass-card p-4 framer-tilt">
+                            <div class="text-[11px] text-slate-400 font-medium">Share of Nominal GDP</div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-0.5 font-display">53.6%</div>
+                            <div class="text-[11px] text-emerald-400 mt-1"><i class="fa-solid fa-arrow-trend-up"></i> +2.3 pp vs pre-COVID</div>
+                        </div>
+                        <div class="glass-card p-4 framer-tilt">
+                            <div class="text-[11px] text-slate-400 font-medium">FY26 GVA Growth</div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-0.5 font-display">9.1%</div>
+                            <div class="text-[11px] text-slate-300 mt-1">9.3% surge in H1 FY26</div>
+                        </div>
+                        <div class="glass-card p-4 framer-tilt">
+                            <div class="text-[11px] text-slate-400 font-medium">Services Exports</div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-indigo-400 mt-0.5 font-display">~10.0%</div>
+                            <div class="text-[11px] text-indigo-300 mt-1">Of GDP (14% CAGR FY23–25)</div>
+                        </div>
+                        <div class="glass-card p-4 framer-tilt">
+                            <div class="text-[11px] text-slate-400 font-medium">Growth Volatility (SD)</div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-0.5 font-display">1.22</div>
+                            <div class="text-[11px] text-slate-300 mt-1">vs 4.20 Manufacturing</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 2: ANALYTICAL FRAMEWORK (SIX ECONOMIC LENSES) -->
+        <section class="slide" data-transition="flip" data-camera="8,5,26">
+            <div class="max-w-6xl w-full space-y-5">
+                <div class="text-center max-w-3xl mx-auto anim-item">
+                    <span class="px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-[11px] font-bold tracking-widest text-indigo-300 uppercase">Section 1.3 • Theoretical Architecture</span>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold mt-2">Six Economic Lenses Testing the Survey</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">Interactive Framer Bento Grid — click any lens to inspect its empirical test in India.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 anim-item delay-1" id="lenses-grid">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Dynamic Lens Detail Banner -->
+                <div id="lens-detail-box" class="anim-item delay-2 glass-card p-5 border-l-4 border-l-sky-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-semibold text-sky-400 uppercase" id="lens-detail-tag">Selected Analytical Lens</div>
+                        <h3 class="text-lg font-bold text-white" id="lens-detail-title">Structural Transformation (Clark, 1940; Rodrik, 2016)</h3>
+                        <p class="text-sm text-slate-300 mt-1" id="lens-detail-desc">Economies typically shift from agriculture to industry to services. India bypassed mass manufacturing, reaching a 49.9%–53.6% services share at a lower per-capita income ("premature deindustrialisation").</p>
+                    </div>
+                    <div class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300 shrink-0 font-mono">
+                        Applied in: <span class="text-amber-400 font-bold" id="lens-detail-sec">Section 2.2</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 3: THE STABILISING ANCHOR & VOLATILITY GRAPH -->
+        <section class="slide" data-transition="cube" data-camera="-8,-4,25">
+            <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-6 glass-card p-6 anim-item framer-tilt">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-white">Growth Volatility Comparison (FY05–FY25)</h3>
+                            <p class="text-xs text-slate-400">Standard Deviation of Annual Growth Rates (Lower = More Stable)</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/30 text-sky-300 text-xs font-mono">Para 7.3</span>
+                    </div>
+
+                    <!-- 3D Isometric Vertical Column Chart -->
+                    <div class="h-60 flex items-end justify-around pt-8 pb-2 px-4 border-b border-white/10 relative">
+                        <div class="absolute inset-x-0 bottom-1/4 border-t border-dashed border-white/10 pointer-events-none"></div>
+                        <div class="absolute inset-x-0 bottom-2/4 border-t border-dashed border-white/10 pointer-events-none"></div>
+                        <div class="absolute inset-x-0 bottom-3/4 border-t border-dashed border-white/10 pointer-events-none"></div>
+
+                        <div class="flex flex-col items-center h-full justify-end w-16 z-10">
+                            <span class="text-xs font-bold text-emerald-400 mb-2 font-mono">1.22</span>
+                            <div class="w-10 iso-bar-emerald chart-col-fill" style="--target-height: 29%;"></div>
+                            <span class="text-xs text-slate-300 mt-3 font-medium">Services</span>
+                        </div>
+                        <div class="flex flex-col items-center h-full justify-end w-16 z-10">
+                            <span class="text-xs font-bold text-sky-400 mb-2 font-mono">1.50</span>
+                            <div class="w-10 iso-bar chart-col-fill" style="--target-height: 36%;"></div>
+                            <span class="text-xs text-slate-300 mt-3 font-medium">Total GDP</span>
+                        </div>
+                        <div class="flex flex-col items-center h-full justify-end w-16 z-10">
+                            <span class="text-xs font-bold text-amber-400 mb-2 font-mono">3.07</span>
+                            <div class="w-10 iso-bar-amber chart-col-fill" style="--target-height: 73%;"></div>
+                            <span class="text-xs text-slate-300 mt-3 font-medium">Industry</span>
+                        </div>
+                        <div class="flex flex-col items-center h-full justify-end w-16 z-10">
+                            <span class="text-xs font-bold text-rose-400 mb-2 font-mono">4.20</span>
+                            <div class="w-10 iso-bar-rose chart-col-fill" style="--target-height: 100%;"></div>
+                            <span class="text-xs text-slate-300 mt-3 font-medium">Mfg.</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+                        <div class="p-2.5 rounded-xl bg-white/5 border border-white/5">
+                            <div class="text-[11px] text-slate-400">PMI Services Q3 FY26</div>
+                            <div class="text-sm sm:text-base font-bold text-emerald-400 font-mono">58.9 <span class="text-[10px] font-normal text-slate-500">(Avg 53.4)</span></div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white/5 border border-white/5">
+                            <div class="text-[11px] text-slate-400">Bank Credit Growth</div>
+                            <div class="text-sm sm:text-base font-bold text-sky-400 font-mono">12.4% <span class="text-[10px] font-normal text-slate-500">(r=0.56)</span></div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white/5 border border-white/5">
+                            <div class="text-[11px] text-slate-400">EPFO Net Additions</div>
+                            <div class="text-sm sm:text-base font-bold text-indigo-400 font-mono">51.7% <span class="text-[10px] font-normal text-slate-500">Share</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-6 space-y-4 anim-item delay-2">
+                    <span class="text-xs font-bold tracking-widest text-sky-400 uppercase">Section 2.1 • Macro Resilience</span>
+                    <h2 class="text-3xl font-extrabold">Why Services Anchor India's GDP—And Two Caveats</h2>
+                    
+                    <div class="framer-media-frame h-32 relative">
+                        <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=80" alt="Financial Analytics and Banking Credit Growth" onerror="this.src='https://placehold.co/800x250/0f172a/38bdf8?text=Macroeconomic+Stability'">
+                        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-transparent flex items-center p-4">
+                            <p class="text-xs sm:text-sm text-slate-200 max-w-md leading-relaxed">
+                                Insulated from monsoon shocks and commodity cycles, public administration (~15% of GDP) and financial services act as counter-cyclical stabilisers.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-4 border-l-4 border-l-rose-500 space-y-2">
+                        <div class="text-xs font-bold text-rose-400 uppercase"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Critical Qualifications</div>
+                        <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc pl-4">
+                            <li><strong>Hidden Sub-Sector Volatility:</strong> Aggregate stability masks sharp dips—export growth slowed from 14.0% to 8.0%, air traffic dropped from 9.4% to 3.5%, and foreign tourist arrivals fell 11.8%.</li>
+                            <li><strong>Conditional Stability:</strong> Para 7.4 explicitly warns that this stabilising force is under pressure from AI disruption, skill mismatches, and external visa/data barriers.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 4: GLOBAL BENCHMARKING & FDI CONCENTRATION -->
+        <section class="slide" data-transition="zoom" data-camera="0,8,24">
+            <div class="max-w-6xl w-full space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between anim-item">
+                    <div>
+                        <span class="text-xs font-bold tracking-widest text-emerald-400 uppercase">Section 2.2 • Global Comparative Perspective</span>
+                        <h2 class="text-3xl font-extrabold mt-1">Services-Led Growth at a Lower Income Level</h2>
+                    </div>
+                    <div class="text-xs font-mono text-slate-400 mt-2 sm:mt-0">World Bank WDI & UNCTAD (Charts VII.1 & VII.2)</div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Horizontal Comparative Bars -->
+                    <div class="lg:col-span-7 glass-card p-5 anim-item delay-1 space-y-3 framer-tilt">
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Services Share of GDP: 2015–19 vs 2024 (%)</h3>
+                        <div class="space-y-3" id="global-bars-container">
+                            <!-- Rendered via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Growth Resilience & FDI Concentration -->
+                    <div class="lg:col-span-5 space-y-4 anim-item delay-2">
+                        <div class="glass-card p-5 framer-tilt">
+                            <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-3">2024 Growth vs Pre-COVID Pace</h3>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                                    <div class="text-xs text-slate-400">India</div>
+                                    <div class="text-xl font-extrabold text-emerald-400 font-display">7.2%</div>
+                                    <div class="text-[11px] text-emerald-300 font-mono">-0.4 pp vs 7.6%</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+                                    <div class="text-xs text-slate-400">World</div>
+                                    <div class="text-xl font-extrabold text-slate-200 font-display">2.0%</div>
+                                    <div class="text-[11px] text-slate-400 font-mono">-0.8 pp vs 2.8%</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30">
+                                    <div class="text-xs text-slate-400">China</div>
+                                    <div class="text-xl font-extrabold text-rose-400 font-display">5.0%</div>
+                                    <div class="text-[11px] text-rose-300 font-mono">-3.1 pp vs 8.0%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-5 framer-tilt">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="text-xs font-bold text-sky-400 uppercase tracking-wider">FDI Dependence & Concentration</h3>
+                                <span class="text-lg font-extrabold text-white font-display">80.2% <span class="text-xs font-normal text-slate-400">of India FDI</span></span>
+                            </div>
+                            <p class="text-xs text-slate-300 mb-3">5 segments capture <strong>~89%</strong> of India's services FDI (FY23–FY25):</p>
+                            <div class="space-y-1.5 text-xs">
+                                <div class="flex justify-between"><span>Info & Communication</span><span class="font-mono text-sky-400">25.8%</span></div>
+                                <div class="flex justify-between"><span>Professional Services</span><span class="font-mono text-indigo-400">23.8%</span></div>
+                                <div class="flex justify-between"><span>Finance & Insurance</span><span class="font-mono text-emerald-400">14.2%</span></div>
+                                <div class="flex justify-between"><span>Energy & Gas / Trading</span><span class="font-mono text-amber-400">12.8% / 12.2%</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 5: THE EMPLOYMENT-OUTPUT PARADOX (WITH WORKFORCE PHOTO) -->
+        <section class="slide" data-transition="flip" data-camera="-6,6,25">
+            <div class="max-w-6xl w-full space-y-5">
+                <div class="anim-item">
+                    <span class="text-xs font-bold tracking-widest text-rose-400 uppercase">Section 2.3 • Lewis Dualism & Baumol's Cost Disease</span>
+                    <h2 class="text-3xl font-extrabold mt-1">The Employment–Output Paradox & Structural Asymmetry</h2>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                    <!-- Output vs Jobs Visual Ratio -->
+                    <div class="lg:col-span-5 glass-card p-5 flex flex-col justify-between anim-item delay-1 framer-tilt">
+                        <div>
+                            <div class="framer-media-frame h-28 mb-4 relative">
+                                <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80" alt="Indian Tech and Services Workforce" onerror="this.src='https://placehold.co/800x250/0f172a/38bdf8?text=Workforce+Productivity'">
+                                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent flex items-end p-3">
+                                    <span class="text-xs font-bold text-white">1.8x Output-Per-Worker Productivity Gap</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3.5">
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="text-sky-300 font-semibold">Share of Nominal GDP (H1 FY26)</span>
+                                        <span class="font-bold text-sky-400 font-mono">53.6%</span>
+                                    </div>
+                                    <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-sky-500 to-indigo-500 chart-bar-fill" style="--target-width: 53.6%;"></div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="text-amber-300 font-semibold">Share of Total Employment</span>
+                                        <span class="font-bold text-amber-400 font-mono">30.0%</span>
+                                    </div>
+                                    <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 chart-bar-fill" style="--target-width: 30.0%;"></div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="text-emerald-300 font-semibold">Regular Wage Share (vs 25.5% Industry)</span>
+                                        <span class="font-bold text-emerald-400 font-mono">51.5%</span>
+                                    </div>
+                                    <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 chart-bar-fill" style="--target-width: 51.5%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300">
+                            <strong>Elasticity Surge:</strong> Rose from <span class="text-sky-400 font-bold font-mono">0.43</span> (2011–24) to <span class="text-emerald-400 font-bold font-mono">0.63</span> post-COVID, adding ~40M jobs in 6 years—mostly in low-value trade & hospitality.
+                        </div>
+                    </div>
+
+                    <!-- Dual Economy & Inclusion Divides -->
+                    <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 anim-item delay-2">
+                        <div class="glass-card p-5 border-t-4 border-t-sky-400 framer-tilt">
+                            <div class="text-xs font-bold text-sky-400 uppercase mb-1">Urban vs Rural Divide</div>
+                            <div class="text-2xl font-extrabold text-white mb-2 font-display">61.9% <span class="text-sm font-normal text-slate-400">vs</span> &lt;20%</div>
+                            <p class="text-xs text-slate-300 leading-relaxed">Over 60% of urban workers are employed in services compared to under 20% in rural India, limiting rural structural transformation.</p>
+                        </div>
+
+                        <div class="glass-card p-5 border-t-4 border-t-rose-400 framer-tilt">
+                            <div class="text-xs font-bold text-rose-400 uppercase mb-1">Gender Bifurcation</div>
+                            <div class="text-2xl font-extrabold text-white mb-2 font-display">10.5% <span class="text-sm font-normal text-slate-400">Rural Women</span></div>
+                            <p class="text-xs text-slate-300 leading-relaxed">Only 10.5% of rural women work in services (vs ~60% urban women). Yet in ICT, urban women earn ₹2,000/day vs ₹729 for men.</p>
+                        </div>
+
+                        <div class="glass-card p-5 border-t-4 border-t-amber-400 framer-tilt">
+                            <div class="text-xs font-bold text-amber-400 uppercase mb-1">Regional Concentration</div>
+                            <div class="text-2xl font-extrabold text-white mb-2 font-display">~40% <span class="text-sm font-normal text-slate-400">in 4 States</span></div>
+                            <p class="text-xs text-slate-300 leading-relaxed">Karnataka, Maharashtra, Tamil Nadu & Telangana produce ~40% of services output. Bihar has 58.7% GVA share but in low-value segments.</p>
+                        </div>
+
+                        <div class="glass-card p-5 border-t-4 border-t-indigo-400 framer-tilt">
+                            <div class="text-xs font-bold text-indigo-400 uppercase mb-1">Baumol Bifurcation</div>
+                            <div class="text-2xl font-extrabold text-white mb-2 font-display">Two Sectors</div>
+                            <p class="text-xs text-slate-300 leading-relaxed">High-productivity tech enclave adds output with few workers; labour-intensive informal base absorbs workers with stagnant wages.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 6: EXPORT ENGINE & AI DiD CRITIQUE -->
+        <section class="slide" data-transition="cube" data-camera="6,-6,25">
+            <div class="max-w-6xl w-full space-y-5">
+                <div class="anim-item">
+                    <span class="text-xs font-bold tracking-widest text-indigo-400 uppercase">Section 2.4 • Trade Engine, AI Econometrics & State Capacity</span>
+                    <h2 class="text-3xl font-extrabold mt-1">Export Surge, AI Causality Critique & "Exit Without Voice"</h2>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- Column 1: Export Trajectory -->
+                    <div class="glass-card p-5 anim-item delay-1 flex flex-col justify-between framer-tilt">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold text-sky-400 uppercase">Export Growth Trajectory</span>
+                                <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-xs font-mono">7th Globally</span>
+                            </div>
+                            <div class="space-y-3 my-4">
+                                <div class="p-3 rounded-xl bg-white/5 flex justify-between items-center">
+                                    <span class="text-xs text-slate-400">FY16–FY20 Avg</span>
+                                    <span class="text-lg font-bold text-slate-200 font-mono">7.6%</span>
+                                </div>
+                                <div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex justify-between items-center">
+                                    <span class="text-xs text-emerald-300">FY23–FY25 Boom</span>
+                                    <span class="text-xl font-extrabold text-emerald-400 font-mono">14.0%</span>
+                                </div>
+                                <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 flex justify-between items-center">
+                                    <span class="text-xs text-amber-300">Apr–Nov FY26</span>
+                                    <span class="text-lg font-bold text-amber-400 font-mono">8.0% <span class="text-[10px] font-sans">(Moderation)</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-xs text-slate-300 border-t border-white/10 pt-3">
+                            Global services trade share doubled from <strong>2.0% (2005)</strong> to <strong>4.3% (2024)</strong>. Software (&gt;40%) & Consulting (18.3%) dominate.
+                        </div>
+                    </div>
+
+                    <!-- Column 2: Box VII.2 AI DiD Critique -->
+                    <div class="glass-card p-5 anim-item delay-2 border-t-4 border-t-amber-400 flex flex-col justify-between framer-tilt">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-amber-400 uppercase">Box VII.2 • AI DiD Critique</span>
+                                <span class="font-mono text-xs text-amber-300">β = 0.333***</span>
+                            </div>
+                            <h3 class="text-base font-bold text-white mb-2">Does AI Explain the +39.5% Export Jump?</h3>
+                            <p class="text-xs text-slate-300 mb-3">Survey's two-way FE model compares "presumably AI-intensive" exports (Business +67%, Software +44%) post-Q2 FY23.</p>
+                            <div class="space-y-2 text-xs">
+                                <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-200">
+                                    <strong>1. Subjective Assignment:</strong> Treatment assigned by assumption, not measured AI usage; conflates post-COVID cloud/outsourcing boom.
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-200">
+                                    <strong>2. Macro Contradiction:</strong> FY25 IT-ITeS export growth slowed to just <strong>3.7%</strong> (para 7.32), proving gains are indicative, not permanent.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-3">
+                            *FTAs (UK CETA, Oman CEPA, EFTA) cut Mode 1/3/4 frictions, saving $500M+/yr in UK social security.
+                        </div>
+                    </div>
+
+                    <!-- Column 3: Box VII.4 Hirschman Exit vs Voice -->
+                    <div class="glass-card p-5 anim-item delay-3 border-t-4 border-t-indigo-400 flex flex-col justify-between framer-tilt">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-indigo-400 uppercase">Box VII.4 • Institutional Lens</span>
+                                <span class="text-xs font-mono text-slate-400">Hirschman (1970)</span>
+                            </div>
+                            <h3 class="text-base font-bold text-white mb-2">"Exit Without Voice" Hypothesis</h3>
+                            <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                                Software exporters bypass broken ports, land laws, and municipal governance via digital cables. Because they don't rely on state infrastructure, they neither lobby for reform nor impose a BoP crisis that forces state upgrading.
+                            </p>
+                            <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-xs text-indigo-200">
+                                <strong>Our Nuance:</strong> While true macro-wide, GCCs expanding into Tier 2/3 cities and energy-hungry data centres <em>do</em> create localized pressure for reliable power and urban services.
+                            </div>
+                        </div>
+                        <div class="text-xs font-semibold text-sky-400 mt-3">
+                            → Reform must be policy-driven, not automatic.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 7: INTERACTIVE 7 SUB-SECTORS EXPLORER (WITH DYNAMIC INTERNET PHOTOGRAPHY) -->
+        <section class="slide" data-transition="zoom" data-camera="0,0,22">
+            <div class="max-w-6xl w-full space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between anim-item">
+                    <div>
+                        <span class="text-xs font-bold tracking-widest text-sky-400 uppercase">Section 2.5 • Granular Sectoral Intelligence</span>
+                        <h2 class="text-3xl font-extrabold mt-1">Seven Sub-Sectors: Evidence, Economics & Bottlenecks</h2>
+                    </div>
+                    <span class="text-xs text-slate-400">Select a sub-sector tab below to inspect live imagery & data</span>
+                </div>
+
+                <!-- Sub-sector Selector Pills -->
+                <div class="flex flex-wrap gap-2 anim-item delay-1" id="subsector-tabs">
+                    <!-- Rendered by JS -->
+                </div>
+
+                <!-- Sub-sector Active Display Card -->
+                <div class="glass-card p-5 sm:p-6 anim-item delay-2 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center" id="subsector-panel">
+                    <div class="lg:col-span-7 space-y-3.5">
+                        <div class="flex items-center gap-3">
+                            <div id="sub-icon" class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-xl text-sky-400">
+                                <i class="fa-solid fa-plane-departure"></i>
+                            </div>
+                            <div>
+                                <h3 id="sub-title" class="text-2xl font-extrabold text-white">Tourism & Hospitality</h3>
+                                <div id="sub-tag" class="text-xs text-sky-400 font-semibold uppercase tracking-wider">High Employment Multiplier</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-xl bg-white/5 border border-white/10">
+                                <div class="text-xs font-bold text-emerald-400 uppercase mb-1"><i class="fa-solid fa-chart-pie mr-1"></i> Economic Logic</div>
+                                <p id="sub-logic" class="text-xs text-slate-300 leading-relaxed"></p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-white/5 border border-rose-500/20">
+                                <div class="text-xs font-bold text-rose-400 uppercase mb-1"><i class="fa-solid fa-lock mr-1"></i> Binding Constraint</div>
+                                <p id="sub-constraint" class="text-xs text-slate-300 leading-relaxed"></p>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-slate-200" id="sub-deepdive">
+                        </div>
+                    </div>
+
+                    <!-- Right Visual Image + Metrics Grid for Active Sub-sector -->
+                    <div class="lg:col-span-5 space-y-3">
+                        <div class="framer-media-frame h-36 relative">
+                            <img id="sub-image" src="https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=900&q=80" alt="Sub-sector Visual" onerror="this.src='https://placehold.co/800x350/0f172a/38bdf8?text=Sector+Spotlight'">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent"></div>
+                            <div class="absolute bottom-2.5 left-3 text-[11px] font-mono text-sky-300" id="sub-img-caption">India Tourism & Heritage Infrastructure</div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5" id="sub-metrics">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 8: SERVICIFICATION OF MANUFACTURING (WITH SMART FACTORY IMAGE) -->
+        <section class="slide" data-transition="flip" data-camera="8,-5,25">
+            <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-6 space-y-4 anim-item">
+                    <span class="text-xs font-bold tracking-widest text-emerald-400 uppercase">Section 2.6 • Hirschman Linkages (Box VII.5)</span>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold">Servicification: Services <em>Inside</em> Manufacturing</h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Rather than "services versus manufacturing," Trade-in-Value-Added (TiVA) data show services act as critical intermediate inputs—logistics, R&D, design, testing, certification, and trade finance—lowering fixed export costs for factories.
+                    </p>
+
+                    <div class="glass-card p-5 space-y-3.5 framer-tilt">
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Services Value-Added in Manufacturing Exports</h3>
+                        
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300">Advanced Economies Benchmark</span>
+                                <span class="font-bold text-sky-400 font-mono">~33.0%</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-sky-500 chart-bar-fill" style="--target-width: 66%;"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300">Developing Economies Average</span>
+                                <span class="font-bold text-indigo-400 font-mono">~25.0%</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-indigo-500 chart-bar-fill" style="--target-width: 50%;"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-emerald-300 font-semibold">India Domestic Services Content (2020)</span>
+                                <span class="font-bold text-emerald-400 font-mono">17.7% <span class="text-[10px] font-sans font-normal">(20–25%+ Electronics)</span></span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-emerald-500 chart-bar-fill" style="--target-width: 35.4%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3D Visual Linkage Diagram + Smart Factory Photo -->
+                <div class="lg:col-span-6 glass-card p-5 anim-item delay-2 framer-tilt">
+                    <div class="framer-media-frame h-32 mb-4 relative">
+                        <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=900&q=80" alt="Automated Smart Manufacturing and R&D" onerror="this.src='https://placehold.co/800x260/0f172a/10b981?text=Smart+Manufacturing+Linkages'">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent flex items-end p-3">
+                            <h3 class="text-sm font-bold text-white">The Symbiotic Industrial-Service Multiplier</h3>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col items-center space-y-3">
+                        <div class="w-full p-3.5 rounded-xl bg-gradient-to-r from-sky-500/15 to-indigo-500/15 border border-sky-400/30 text-center">
+                            <div class="text-[11px] font-bold text-sky-300 uppercase">Upstream & Downstream Service Inputs</div>
+                            <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">R&D • Industrial Design • Cloud/IT • Testing & Certification • Logistics</div>
+                        </div>
+
+                        <div class="flex items-center gap-4 text-emerald-400 text-base">
+                            <i class="fa-solid fa-arrow-down-long animate-bounce"></i>
+                            <span class="text-[11px] font-mono uppercase bg-white/5 px-3 py-1 rounded-full border border-white/10 text-slate-300">Lowers Fixed Export Costs</span>
+                            <i class="fa-solid fa-arrow-up-long animate-bounce"></i>
+                        </div>
+
+                        <div class="w-full p-3.5 rounded-xl bg-gradient-to-r from-amber-500/15 to-orange-500/15 border border-amber-400/30 text-center">
+                            <div class="text-[11px] font-bold text-amber-300 uppercase">Competitive Manufacturing Core</div>
+                            <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Electronics • Metals • Textiles • Machinery • Electrical Equipment</div>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300 text-center">
+                            <strong>Empirical Payoff:</strong> Higher service-input intensity yields higher export participation and resilient factory jobs—bridging premature deindustrialisation.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 9: SEVEN STRUCTURAL CHALLENGES -->
+        <section class="slide" data-transition="cube" data-camera="-8,4,25">
+            <div class="max-w-6xl w-full space-y-5">
+                <div class="anim-item">
+                    <span class="text-xs font-bold tracking-widest text-rose-400 uppercase">Section 2.7 • Risk Register</span>
+                    <h2 class="text-3xl font-extrabold mt-1">Seven Structural Risks Threatening the Anchor</h2>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 anim-item delay-1">
+                    <div class="glass-card p-4 border-l-4 border-l-rose-500 framer-tilt">
+                        <div class="text-rose-400 text-lg mb-2"><i class="fa-solid fa-microchip"></i></div>
+                        <h3 class="text-sm font-bold text-white">1. AI & Skill Mismatch</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Schumpeterian creative destruction automates routine IT/BPM entry roles faster than graduates and firms retrain (Autor, 2015).</p>
+                    </div>
+
+                    <div class="glass-card p-4 border-l-4 border-l-amber-500 framer-tilt">
+                        <div class="text-amber-400 text-lg mb-2"><i class="fa-solid fa-passport"></i></div>
+                        <h3 class="text-sm font-bold text-white">2. Protectionism & Visas</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Tighter Mode 4 immigration, data localisation, and remittance curbs already slowed export growth from 14.0% to 8.0%.</p>
+                    </div>
+
+                    <div class="glass-card p-4 border-l-4 border-l-indigo-500 framer-tilt">
+                        <div class="text-indigo-400 text-lg mb-2"><i class="fa-solid fa-bullseye"></i></div>
+                        <h3 class="text-sm font-bold text-white">3. Narrow Concentration</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">&gt;65% of exports rely on software & consulting; 5 sectors capture ~89% of services FDI, creating high external shock exposure.</p>
+                    </div>
+
+                    <div class="glass-card p-4 border-l-4 border-l-sky-500 framer-tilt">
+                        <div class="text-sky-400 text-lg mb-2"><i class="fa-solid fa-users-slash"></i></div>
+                        <h3 class="text-sm font-bold text-white">4. Exclusion & Dualism</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">4 states produce ~40% of output; only 10.5% of rural women participate; mass job growth sits in low-wage informal roles.</p>
+                    </div>
+
+                    <div class="glass-card p-4 border-l-4 border-l-purple-500 framer-tilt">
+                        <div class="text-purple-400 text-lg mb-2"><i class="fa-solid fa-landmark"></i></div>
+                        <h3 class="text-sm font-bold text-white">5. Weak State Capacity</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Municipal bottlenecks, 10–15 event clearances, outdated building codes, and missing marina/trail frameworks stall scale.</p>
+                    </div>
+
+                    <div class="glass-card p-4 border-l-4 border-l-emerald-500 framer-tilt">
+                        <div class="text-emerald-400 text-lg mb-2"><i class="fa-solid fa-bolt"></i></div>
+                        <h3 class="text-sm font-bold text-white">6. Energy & Data Bottlenecks</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">India generates 20% of global data but hosts only 3% of data centres (~150/11,000), losing out to Malaysia, Japan & Vietnam.</p>
+                    </div>
+
+                    <div class="glass-card p-4 border-l-4 border-l-orange-500 sm:col-span-2 framer-tilt">
+                        <div class="text-orange-400 text-lg mb-2"><i class="fa-solid fa-plane-slash"></i></div>
+                        <h3 class="text-sm font-bold text-white">7. Demand & Inbound Tourism Softness</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Foreign tourist arrivals fell 11.8% (Jan–Oct 2025), domestic air traffic growth slowed from 9.4% to 3.5%, and air cargo growth halved to ~5%.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 10: CRITICAL EVALUATION OF THE SURVEY & SWOT -->
+        <section class="slide" data-transition="zoom" data-camera="0,-7,24">
+            <div class="max-w-6xl w-full space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between anim-item">
+                    <div>
+                        <span class="text-xs font-bold tracking-widest text-amber-400 uppercase">Section 2.8 • Methodological Audit & Strategic Matrix</span>
+                        <h2 class="text-3xl font-extrabold mt-1">Critical Evaluation of Survey Chapter 7 & SWOT</h2>
+                    </div>
+                    <div class="flex gap-2 mt-2 sm:mt-0 bg-white/5 p-1 rounded-xl border border-white/10">
+                        <button onclick="switchEvalTab('swot')" id="btn-swot" class="px-3.5 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs transition">SWOT Matrix</button>
+                        <button onclick="switchEvalTab('critique')" id="btn-critique" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white font-semibold text-xs transition">Methodological Critique</button>
+                    </div>
+                </div>
+
+                <!-- View 1: 2x2 SWOT Matrix -->
+                <div id="view-swot" class="grid grid-cols-1 md:grid-cols-2 gap-4 anim-item delay-1">
+                    <div class="glass-card p-5 border-t-4 border-t-emerald-400 framer-tilt">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-base font-bold text-emerald-400 uppercase"><i class="fa-solid fa-shield-halved mr-2"></i>Strengths (Internal)</h3>
+                            <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-mono">Helpful</span>
+                        </div>
+                        <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc pl-4">
+                            <li>High-growth (9.1%), low-volatility (SD 1.22) macroeconomic anchor.</li>
+                            <li>Strong export engine (14.0% growth FY23–25) & 80.2% share of FDI.</li>
+                            <li>1,700+ GCCs employing 19 lakh professionals; cheap digital backbone (₹8.3/GB).</li>
+                            <li>Higher job quality: 51.5% regular wage employment.</li>
+                        </ul>
+                    </div>
+
+                    <div class="glass-card p-5 border-t-4 border-t-rose-400 framer-tilt">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-base font-bold text-rose-400 uppercase"><i class="fa-solid fa-link-slash mr-2"></i>Weaknesses (Internal)</h3>
+                            <span class="text-[11px] bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded font-mono">Harmful</span>
+                        </div>
+                        <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc pl-4">
+                            <li>Severe employment–output gap (53.6% GDP vs 30% jobs).</li>
+                            <li>High concentration in 4 states (~40%) and 2 export lines (&gt;65%).</li>
+                            <li>Only 10.5% rural female participation; sluggish diffusion of frontier skills.</li>
+                            <li>Weak municipal capacity, permitting delays, and only 3% of global data centres.</li>
+                        </ul>
+                    </div>
+
+                    <div class="glass-card p-5 border-t-4 border-t-sky-400 framer-tilt">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-base font-bold text-sky-400 uppercase"><i class="fa-solid fa-rocket mr-2"></i>Opportunities (External)</h3>
+                            <span class="text-[11px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded font-mono">Helpful</span>
+                        </div>
+                        <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc pl-4">
+                            <li>Global AI, cloud, and R&D offshoring into Tier 2/3 GCCs.</li>
+                            <li>New FTAs (UK CETA, Oman CEPA, EFTA) unlocking Mode 1, 3 & 4 access.</li>
+                            <li>Servicification of manufacturing (lifting India's 17.7% TiVA share).</li>
+                            <li>Medical tourism (12.4% CAGR), marinas, Orange Economy & commercial space ($44B target).</li>
+                        </ul>
+                    </div>
+
+                    <div class="glass-card p-5 border-t-4 border-t-amber-400 framer-tilt">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-base font-bold text-amber-400 uppercase"><i class="fa-solid fa-bolt-lightning mr-2"></i>Threats (External)</h3>
+                            <span class="text-[11px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-mono">Harmful</span>
+                        </div>
+                        <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc pl-4">
+                            <li>Tighter foreign visa regimes, data localisation, and protectionism.</li>
+                            <li>AI-led task automation eroding traditional entry-level IT-BPM models.</li>
+                            <li>Fierce regional competition from Malaysia (Johor), Japan & Vietnam for data centres.</li>
+                            <li>Geopolitical conflicts dampening foreign tourist arrivals (-11.8%).</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- View 2: Survey Strengths & Methodological Weaknesses -->
+                <div id="view-critique" class="hidden grid-cols-1 md:grid-cols-2 gap-5 anim-item">
+                    <div class="glass-card p-6 border-l-4 border-l-emerald-400 space-y-3 framer-tilt">
+                        <h3 class="text-lg font-bold text-emerald-400">Where the Economic Survey Succeeds</h3>
+                        <ul class="text-sm text-slate-300 space-y-2.5 list-disc pl-5">
+                            <li><strong>Multi-Source Triangulation:</strong> Combines NAS, PLFS, EPFO payrolls, HSBC PMI, RBI credit, and global WDI/UNCTAD benchmarks.</li>
+                            <li><strong>Institutional Candour:</strong> Explicitly acknowledges downside risks in para 7.4 and exposes the "exit without voice" state-capacity trap in Box VII.4.</li>
+                            <li><strong>Actionable Micro-Insights:</strong> Pinpoints specific regulatory frictions like the National Building Code classification of data centres and 10–15 clearances for live concerts.</li>
+                        </ul>
+                    </div>
+
+                    <div class="glass-card p-6 border-l-4 border-l-rose-400 space-y-3 framer-tilt">
+                        <h3 class="text-lg font-bold text-rose-400">Six Analytical & Evidence Limitations</h3>
+                        <ul class="text-sm text-slate-300 space-y-2 list-disc pl-5">
+                            <li><strong>Optimistic Bias:</strong> Descriptive tone with minimal downside stress-testing.</li>
+                            <li><strong>Weak AI Identification:</strong> Box VII.2 assigns AI treatment by assumption and lacks productivity or job-creation proof.</li>
+                            <li><strong>Industry Source Reliance:</strong> Quotes Nasscom/FICCI-EY projections alongside official statistics without reliability caveats.</li>
+                            <li><strong>Vague Proposals:</strong> Uses passive phrasing ("could be considered") without budgets, timelines, or agency accountability.</li>
+                            <li><strong>Mixed Reference Years:</strong> Blends CY2024, FY25, H1 FY26, and 2020 TiVA data.</li>
+                            <li><strong>Dropped Equity Thread:</strong> Gender and state disparities in Box VII.1 fade out by the chapter's conclusion.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 11: EIGHT ACTIONABLE RECOMMENDATIONS MATRIX -->
+        <section class="slide" data-transition="flip" data-camera="5,7,25">
+            <div class="max-w-6xl w-full space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between anim-item">
+                    <div>
+                        <span class="text-xs font-bold tracking-widest text-sky-400 uppercase">Section 3.3 • Policy Blueprint</span>
+                        <h2 class="text-3xl font-extrabold mt-1">Eight Costed-in-Effort, Measurable Recommendations</h2>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mt-2 sm:mt-0 bg-white/5 p-1 rounded-xl border border-white/10" id="rec-filters">
+                        <button onclick="filterRecs('all')" class="rec-filter-btn px-3 py-1 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs">All (8)</button>
+                        <button onclick="filterRecs('Short to medium')" class="rec-filter-btn px-3 py-1 rounded-lg text-slate-300 text-xs">Short–Med</button>
+                        <button onclick="filterRecs('Medium')" class="rec-filter-btn px-3 py-1 rounded-lg text-slate-300 text-xs">Medium</button>
+                        <button onclick="filterRecs('Medium to long')" class="rec-filter-btn px-3 py-1 rounded-lg text-slate-300 text-xs">Med–Long</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 anim-item delay-1 max-h-[65vh] overflow-y-auto custom-scroll pr-1" id="recs-grid">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 12: SIX LESSONS & VIKSIT BHARAT CONCLUSION (WITH VIKSIT BHARAT HORIZON BANNER) -->
+        <section class="slide" data-transition="cube" data-camera="0,0,28">
+            <div class="max-w-6xl w-full space-y-5">
+                <div class="text-center max-w-3xl mx-auto anim-item">
+                    <span class="text-xs font-bold tracking-widest text-emerald-400 uppercase">Sections 3.1, 3.2 & 3.5 • Synthesis</span>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Six Core Lessons & Strategic Closing</h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 anim-item delay-1">
+                    <div class="glass-card p-4 framer-tilt">
+                        <div class="text-xs font-mono font-bold text-sky-400 uppercase mb-1">Lesson 01</div>
+                        <h3 class="text-base font-bold text-white">Stability is Earned, Not Given</h3>
+                        <p class="text-xs text-slate-300 mt-1">Diversified demand and public spending built resilience, but moderating exports, air traffic, and arrivals prove stability is conditional.</p>
+                    </div>
+                    <div class="glass-card p-4 framer-tilt">
+                        <div class="text-xs font-mono font-bold text-emerald-400 uppercase mb-1">Lesson 02</div>
+                        <h3 class="text-base font-bold text-white">Growth Quality = Growth Rate</h3>
+                        <p class="text-xs text-slate-300 mt-1">A 9% GVA headline loses social value if job creation stays trapped in low-wage informal services; productivity and inclusion must rise together.</p>
+                    </div>
+                    <div class="glass-card p-4 framer-tilt">
+                        <div class="text-xs font-mono font-bold text-indigo-400 uppercase mb-1">Lesson 03</div>
+                        <h3 class="text-base font-bold text-white">Human Capital is Binding</h3>
+                        <p class="text-xs text-slate-300 mt-1">In an AI-augmented economy, continuous reskilling determines whether technology complements or displaces Indian workers.</p>
+                    </div>
+                    <div class="glass-card p-4 framer-tilt">
+                        <div class="text-xs font-mono font-bold text-amber-400 uppercase mb-1">Lesson 04</div>
+                        <h3 class="text-base font-bold text-white">Services & Mfg. are Complements</h3>
+                        <p class="text-xs text-slate-300 mt-1">With 17.7% domestic services value-added in manufacturing exports, a stronger services ecosystem directly powers Make in India.</p>
+                    </div>
+                    <div class="glass-card p-4 framer-tilt">
+                        <div class="text-xs font-mono font-bold text-purple-400 uppercase mb-1">Lesson 05</div>
+                        <h3 class="text-base font-bold text-white">Policy Design Beats Announcements</h3>
+                        <p class="text-xs text-slate-300 mt-1">Cases from Gujarat, Kerala, Sikkim, and Singapore's RIE show that predictable co-funding, single-window permits, and local capacity win.</p>
+                    </div>
+                    <div class="glass-card p-4 framer-tilt">
+                        <div class="text-xs font-mono font-bold text-rose-400 uppercase mb-1">Lesson 06</div>
+                        <h3 class="text-base font-bold text-white">Handle Evidence Critically</h3>
+                        <p class="text-xs text-slate-300 mt-1">Assumption-based econometric estimates (like the Box VII.2 AI DiD) should guide inquiry rather than substitute for rigorous sub-sector tracking.</p>
+                    </div>
+                </div>
+
+                <div class="anim-item delay-2 glass-card p-0 overflow-hidden border border-sky-400/30 framer-tilt">
+                    <div class="framer-media-frame h-36 sm:h-40 rounded-none border-none relative">
+                        <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1400&q=80" alt="Global Digital Network Viksit Bharat" onerror="this.src='https://placehold.co/1200x300/0f172a/38bdf8?text=Viksit+Bharat+Services+Vision'">
+                        <div class="absolute inset-0 bg-slate-950/75 backdrop-blur-[2px] flex flex-col items-center justify-center p-5 text-center">
+                            <p class="text-sm sm:text-lg font-semibold text-white max-w-4xl leading-relaxed">
+                                "Stability is the platform; the frontier will be reached only if <span class="text-sky-400 font-bold">skills</span>, <span class="text-emerald-400 font-bold">infrastructure</span>, <span class="text-amber-400 font-bold">market access</span>, and <span class="text-indigo-400 font-bold">institutions</span> improve together."
+                            </p>
+                            <div class="mt-2 text-xs font-mono text-slate-300">
+                                Group 5 • ECOM518 Managerial Economics II • Economic Survey 2025–26 (Ministry of Finance, 2026)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Slide Deck Grid Overview Modal -->
+    <div id="overview-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xl hidden flex-col items-center justify-center p-6">
+        <div class="max-w-5xl w-full space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="text-xl font-bold text-white"><i class="fa-solid fa-layer-group text-sky-400 mr-2"></i>3D Presentation Navigator</h3>
+                <button onclick="toggleOverview()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 text-slate-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[75vh] overflow-y-auto custom-scroll p-1" id="overview-grid">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. DATA REPOSITORY (FROM ECOM518 GROUP 5 REPORT)
+           ========================================================================== */
+        const slideTitles = [
+            "1. Executive Thesis & Macro KPIs",
+            "2. Six Economic Lenses Framework",
+            "3. Stabilising Anchor & Volatility",
+            "4. Global Benchmarks & FDI Share",
+            "5. Employment–Output Paradox",
+            "6. Export Engine, AI & State Capacity",
+            "7. Seven Sub-Sectors Deep Dive",
+            "8. Servicification of Manufacturing",
+            "9. Seven Structural Challenges",
+            "10. Survey Evaluation & SWOT",
+            "11. Eight Policy Recommendations",
+            "12. Six Lessons & Viksit Bharat"
+        ];
+
+        const lensesData = [
+            {
+                title: "Structural Transformation",
+                authors: "Clark (1940); Rodrik (2016)",
+                section: "Section 2.2",
+                icon: "fa-layer-group",
+                color: "sky",
+                short: "Early services-led growth & premature deindustrialisation",
+                detail: "Economies typically shift from agriculture to industry to services. India bypassed mass manufacturing, reaching a 49.9%–53.6% services share at a much lower per-capita income than East Asian peers."
+            },
+            {
+                title: "Baumol's Cost Disease",
+                authors: "Baumol (1967)",
+                section: "Sections 2.3, 2.5",
+                icon: "fa-scale-unbalanced",
+                color: "amber",
+                short: "Productivity divergence between tech & personal services",
+                detail: "Productivity grows rapidly in capital/tech-intensive services (software, finance) adding output with few jobs, while labour-intensive services (hospitality, live events) absorb workers with slower productivity gains."
+            },
+            {
+                title: "Dual-Economy Model",
+                authors: "Lewis (1954)",
+                section: "Section 2.3",
+                icon: "fa-people-arrows",
+                color: "emerald",
+                short: "Surplus labour shifting to 1.8x higher productivity",
+                detail: "Output per worker in India's services is ~1.8x the economy-wide average (53.6% GDP vs 30% jobs). Shifting surplus farm labour into services raises aggregate productivity, though the transition remains slow."
+            },
+            {
+                title: "Trade Theory & GATS Modes",
+                authors: "Comparative Advantage & WTO",
+                section: "Section 2.4",
+                icon: "fa-globe",
+                color: "indigo",
+                short: "Digital delivery (Mode 1), presence (3) & mobility (4)",
+                detail: "Abundant English-speaking technical talent plus falling digital costs drive a 4.3% global services export share. Recent FTAs (UK CETA, Oman CEPA, EFTA) lower Mode 1, 3, and 4 non-tariff barriers."
+            },
+            {
+                title: "Institutional Economics",
+                authors: "Hirschman (1958, 1970)",
+                section: "Sections 2.4, 2.6",
+                icon: "fa-building-columns",
+                color: "purple",
+                short: "'Exit without voice' & backward/forward linkages",
+                detail: "Digital exporters bypass poor ports/municipalities ('exit without voice'), reducing pressure for state reform—though Tier 2/3 GCCs create local infrastructure demand and servicification builds industrial linkages."
+            },
+            {
+                title: "Creative Destruction",
+                authors: "Schumpeter (1942); Autor (2015)",
+                section: "Section 2.7",
+                icon: "fa-robot",
+                color: "rose",
+                short: "AI task automation vs complementary human skills",
+                detail: "AI automates routine coding and BPM tasks while creating higher-order roles. Net employment impact hinges on whether India's graduate workforce can transition into AI-complementary tasks."
+            }
+        ];
+
+        const globalShareData = [
+            { country: "United States", pre: 78.9, cur: 79.7, diff: "+0.8 pp", color: "bg-slate-500" },
+            { country: "United Kingdom", pre: 70.8, cur: 72.8, diff: "+2.0 pp", color: "bg-indigo-500" },
+            { country: "World Average", pre: 65.1, cur: 66.3, diff: "+1.2 pp", color: "bg-sky-500" },
+            { country: "European Union", pre: 65.2, cur: 66.1, diff: "+0.9 pp", color: "bg-cyan-500" },
+            { country: "China", pre: 53.6, cur: 56.7, diff: "+3.2 pp", color: "bg-amber-500" },
+            { country: "India (FY25)", pre: 48.3, cur: 49.9, diff: "+1.5 pp", color: "bg-emerald-400" }
+        ];
+
+        const subSectorsData = [
+            {
+                id: "tourism",
+                name: "Tourism",
+                icon: "fa-plane-departure",
+                tag: "High Employment & Local Multiplier",
+                img: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=900&q=80",
+                caption: "India Heritage, Wellness & Coastal Tourism Potential",
+                logic: "Strong forward/backward linkages across hotels, transport, retail, and local crafts. Product differentiation via medical tourism, hiking trails, and marinas monetises natural endowments.",
+                constraint: "Foreign tourist arrivals fell 11.8% (Jan–Oct 2025) due to source-market turmoil; weak municipal capacity and missing marina/trail permitting regimes.",
+                deepdive: "Domestic visits surged 17.5% (2024) and 52.7% (Jan–Sep 2025) with >62% hotel occupancy. Medical tourism grew at 12.4% CAGR (vs 4.5% overall), rising from 2.2% to 6.5% of foreign arrivals.",
+                metrics: [
+                    { label: "Share of GDP (FY24)", val: "5.22%", sub: "USD 35.0 bn Forex" },
+                    { label: "Total Employment", val: "8.46 Cr", sub: "13.3% of all jobs" },
+                    { label: "Medical Tourism CAGR", val: "12.4%", sub: "vs 4.5% overall" },
+                    { label: "Domestic Visits (2025)", val: "+52.7%", sub: "Jan–Sep surge" }
+                ]
+            },
+            {
+                id: "it",
+                name: "IT & ITeS / GCCs",
+                icon: "fa-server",
+                tag: "Shift from Cost Arbitrage to R&D Capability",
+                img: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=900&q=80",
+                caption: "Hyperscale Data Centres & Tier 2/3 Global Capability Centres",
+                logic: "Global Capability Centres (GCCs) drive endogenous R&D, engineering, analytics, and cybersecurity, increasingly expanding into Tier 2 and Tier 3 cities.",
+                constraint: "AI reskilling urgency; IT services export growth slowed to 3.7% in FY25; severe energy shortages and 'commercial building' classification holding back data centres.",
+                deepdive: "India generates 20% of global data but hosts only 3% of data centres (~150 of 11,000). UNCTAD Frontier Tech rank improved from 48th to 36th, but ICT diffusion lags.",
+                metrics: [
+                    { label: "FY25 Total Revenue", val: "$283 bn", sub: "+5.1% YoY growth" },
+                    { label: "GCC Ecosystem", val: "1,700+", sub: "19 Lakh staff ($64.6B)" },
+                    { label: "GenAI Start-ups", val: "890", sub: "Up from 240" },
+                    { label: "Data Centre Target", val: "8.0 GW", sub: "By 2030 (from 1.4 GW)" }
+                ]
+            },
+            {
+                id: "transport",
+                name: "Transport & Logistics",
+                icon: "fa-ship",
+                tag: "Economy-Wide Cost-Reducing Enabler",
+                img: "https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=900&q=80",
+                caption: "Maritime Ports (30-Hr Turnaround) & Inland Waterways",
+                logic: "Infrastructure efficiency lowers transaction and logistics costs across agriculture, manufacturing, and export supply chains.",
+                constraint: "Domestic air traffic growth moderated sharply to 3.5% (Apr–Nov 2025) and air cargo growth halved to ~5%; high aviation operating costs.",
+                deepdive: "Port efficiency improved markedly: container-vessel turnaround time dropped from 43 hours to 30 hours, while inland waterway cargo expanded nearly 8x from 18.1 to 145.5 Mt.",
+                metrics: [
+                    { label: "Share of GVA", val: "4.5%", sub: "Core enabling backbone" },
+                    { label: "Port Cargo (FY25)", val: "1,603 Mt", sub: "Up from 1,052 Mt" },
+                    { label: "Vessel Turnaround", val: "30 Hrs", sub: "Down from 43 hrs" },
+                    { label: "Air Passengers", val: "411.8 Mn", sub: "3.5% recent growth" }
+                ]
+            },
+            {
+                id: "telecom",
+                name: "Telecommunications",
+                icon: "fa-tower-broadcast",
+                tag: "Digital Public Infrastructure Backbone",
+                img: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80",
+                caption: "101.8 Crore Internet Subscribers at ₹8.3/GB Data Cost",
+                logic: "Positive network externalities: plummeting data tariffs democratised digital payments, e-commerce, and remote service delivery across rural India.",
+                constraint: "Uneven digital literacy and frontier skill diffusion gaps prevent rural users from converting cheap connectivity into high-value service incomes.",
+                deepdive: "Data costs fell ~97% from ₹300/GB to ₹8.3/GB, driving monthly per-user data consumption from 62 MB to ~25 GB across 101.8 crore internet subscriptions.",
+                metrics: [
+                    { label: "Share of GVA", val: "1.2%", sub: "High spillover value" },
+                    { label: "Tele-Density", val: "86.8%", sub: "Up from 75.0%" },
+                    { label: "Data Tariff / GB", val: "₹8.3", sub: "Down from ₹300" },
+                    { label: "Internet Users", val: "101.8 Cr", sub: "~25 GB/month usage" }
+                ]
+            },
+            {
+                id: "realestate",
+                name: "Real Estate & Housing",
+                icon: "fa-city",
+                tag: "Financial Deepening & Construction Linkages",
+                img: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80",
+                caption: "Urban Commercial Skylines & ₹37+ Lakh Cr Housing Credit",
+                logic: "Strong backward linkages with steel, cement, and construction employment alongside formal mortgage market deepening.",
+                constraint: "Urban housing affordability pressures and over-reliance on household savings flowing into physical real estate rather than productive financial assets.",
+                deepdive: "Outstanding housing loans expanded from ₹10 lakh crore to over ₹37 lakh crore, rising from 8.0% to over 11.0% of GDP.",
+                metrics: [
+                    { label: "Share of GVA", val: "~7.0%", sub: "Major domestic anchor" },
+                    { label: "Housing Loans", val: "₹37+ L Cr", sub: "Up from ₹10 L Cr" },
+                    { label: "Mortgage / GDP", val: ">11.0%", sub: "Up from 8.0%" },
+                    { label: "Primary Risk", val: "Affordability", sub: "Physical asset skew" }
+                ]
+            },
+            {
+                id: "media",
+                name: "Media & Orange Economy",
+                icon: "fa-music",
+                tag: "Creative IP & Live Concert Multiplier",
+                img: "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=900&q=80",
+                caption: "Live Concert Economy (>₹100 Bn) & Digital Media",
+                logic: "Live events generate high local multipliers across hotels, aviation, F&B, security, and tourism (US live music = $130B; UK music tourism = £6.6B). Baumol-constrained labour service.",
+                constraint: "Severe regulatory friction: 10–15 clearances required per live event, scarcity of large-capacity venues, and restrictive forex rules for foreign artists.",
+                deepdive: "Digital media now accounts for roughly one-third of the ₹2.5 trillion industry. A Single Window Mechanism (Ministry of I&B) and heritage venue access are key reforms.",
+                metrics: [
+                    { label: "Sector Size (2024)", val: "₹2.5 Tn", sub: "~1/3rd Digital Media" },
+                    { label: "Live Events", val: ">₹100 Bn", sub: "High tourism spillover" },
+                    { label: "Permit Bottleneck", val: "10–15", sub: "Clearances per event" },
+                    { label: "Key Reform", val: "1-Window", sub: "MoIB & heritage venues" }
+                ]
+            },
+            {
+                id: "space",
+                name: "Space & Ocean Services",
+                icon: "fa-satellite",
+                tag: "Infant-Industry PPP & Frontier Exports",
+                img: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=900&q=80",
+                caption: "Commercial Space Launches (393 Foreign Satellites) & IN-SPACe",
+                logic: "Public R&D and regulatory liberalization (Indian Space Policy 2023, IN-SPACe, 100% FDI) reduce entry barriers so private start-ups can scale cost-competitive launches.",
+                constraint: "Early commercialisation stage; requires predictable multi-year public procurement and funding; ocean services remain largely conceptual.",
+                deepdive: "India holds ~2% of the global space economy (projected to reach $44B), earning $143M and €272M from launching 393 foreign satellites across 34 countries.",
+                metrics: [
+                    { label: "Current Market", val: "$8.4 Bn", sub: "Projected $44 Bn" },
+                    { label: "Foreign Satellites", val: "393", sub: "For 34 countries" },
+                    { label: "NSIL Revenue", val: "₹2,940 Cr", sub: "Up from ₹322 Cr (FY20)" },
+                    { label: "Launch Forex", val: "$143M+€272M", sub: "Cost-competitive edge" }
+                ]
+            }
+        ];
+
+        const recommendationsData = [
+            {
+                num: "01",
+                title: "National AI & Digital Reskilling Mission",
+                desc: "Industry co-funded mission for analytics, cloud, cybersecurity & AI with portable credentials for IT-BPM workers.",
+                agencies: "MSDE, MeitY, Nasscom, GCCs",
+                indicator: "Workers reskilled & share in higher-skill roles",
+                timeframe: "Short to medium"
+            },
+            {
+                num: "02",
+                title: "Diversify Exports & Totalisation Pacts",
+                desc: "Leverage UK, Oman & EFTA FTAs; negotiate social-security totalisation agreements and Mutual Recognition Agreements (MRAs).",
+                agencies: "Commerce, MEA, Prof. Bodies",
+                indicator: "Export growth & non-top-2 market share",
+                timeframe: "Medium"
+            },
+            {
+                num: "03",
+                title: "Data Centres as Infrastructure Class",
+                desc: "Amend National Building Code classification, grant open renewable power access, and provide long-term tax clarity.",
+                agencies: "MoHUA, MNRE, MeitY, CBDT",
+                indicator: "Installed GW (toward 8 GW) & green power %",
+                timeframe: "Short to medium"
+            },
+            {
+                num: "04",
+                title: "Disperse Services to Tier 2 & 3 Cities",
+                desc: "Performance-linked city grants tying GCC/BPM incentives to reliable power, fibre connectivity, and municipal upgrades.",
+                agencies: "NITI Aayog, States, MoHUA",
+                indicator: "Non-metro services jobs & city service scores",
+                timeframe: "Medium"
+            },
+            {
+                num: "05",
+                title: "Single-Window Permits: Tourism & Events",
+                desc: "National marina policy, hiking-trail homestay rules, medical-visa fast track, heritage event venues & artist forex ease.",
+                agencies: "MoT, MoPSW, MoIB, MHA, RBI",
+                indicator: "Permit approval days & medical tourist arrivals",
+                timeframe: "Short to medium"
+            },
+            {
+                num: "06",
+                title: "Broaden Rural & Female Inclusion",
+                desc: "Safe transport, digital access, remote-work hubs for rural women, and productivity apprenticeships in trade/hospitality.",
+                agencies: "MSDE, MoWCD, States, Industry",
+                indicator: "Rural female services share & wage growth",
+                timeframe: "Medium to long"
+            },
+            {
+                num: "07",
+                title: "Servicification for MSME Exporters",
+                desc: "Co-fund shared testing, certification, design, and logistics services to lift services value-added inside manufacturing.",
+                agencies: "DPIIT, MSME Min., Commerce",
+                indicator: "Services VA % in mfg. exports & MSME export share",
+                timeframe: "Medium"
+            },
+            {
+                num: "08",
+                title: "Singapore-Style R&D & Granular Data",
+                desc: "Multi-year co-funded R&D governance (RIE model); publish rigorous AI impact studies and sub-sector employment/productivity series.",
+                agencies: "ANRF, MeitY, MoSPI, NITI Aayog",
+                indicator: "Business R&D share & new statistical releases",
+                timeframe: "Medium to long"
+            }
+        ];
+
+        /* ==========================================================================
+           2. POPULATE DYNAMIC UI COMPONENTS
+           ========================================================================== */
+        function renderLenses() {
+            const grid = document.getElementById('lenses-grid');
+            grid.innerHTML = lensesData.map((lens, idx) => `
+                <div onclick="selectLens(${idx})" class="lens-card glass-card p-4 cursor-pointer transition-all ${idx === 0 ? 'ring-2 ring-sky-400 bg-sky-950/40' : ''}" data-idx="${idx}">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="w-9 h-9 rounded-lg bg-${lens.color}-500/20 text-${lens.color}-400 flex items-center justify-center">
+                            <i class="fa-solid ${lens.icon}"></i>
+                        </div>
+                        <span class="text-[11px] font-mono text-slate-400">${lens.section}</span>
+                    </div>
+                    <h3 class="text-base font-bold text-white">${lens.title}</h3>
+                    <div class="text-[11px] text-${lens.color}-400 font-medium mb-1">${lens.authors}</div>
+                    <p class="text-xs text-slate-300">${lens.short}</p>
+                </div>
+            `).join('');
+        }
+
+        function selectLens(idx) {
+            const lens = lensesData[idx];
+            document.querySelectorAll('.lens-card').forEach((card, i) => {
+                if (i === idx) {
+                    card.classList.add('ring-2', 'ring-sky-400', 'bg-sky-950/40');
+                } else {
+                    card.classList.remove('ring-2', 'ring-sky-400', 'bg-sky-950/40');
+                }
+            });
+            document.getElementById('lens-detail-title').textContent = `${lens.title} (${lens.authors})`;
+            document.getElementById('lens-detail-desc').textContent = lens.detail;
+            document.getElementById('lens-detail-sec').textContent = lens.section;
+        }
+
+        function renderGlobalBars() {
+            const container = document.getElementById('global-bars-container');
+            container.innerHTML = globalShareData.map(item => `
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="font-medium ${item.country.includes('India') ? 'text-emerald-300 font-bold' : 'text-slate-200'}">${item.country}</span>
+                        <div>
+                            <span class="text-slate-400 mr-2">Pre-COVID: ${item.pre}%</span>
+                            <span class="font-bold text-white">${item.cur}%</span>
+                            <span class="ml-1.5 px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-emerald-400 font-mono">${item.diff}</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-3 bg-slate-800/90 rounded-full overflow-hidden relative">
+                        <div class="h-full ${item.color} chart-bar-fill rounded-full" style="--target-width: ${item.cur}%;"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderSubSectors() {
+            const tabs = document.getElementById('subsector-tabs');
+            tabs.innerHTML = subSectorsData.map((s, idx) => `
+                <button onclick="selectSubSector(${idx})" class="sub-tab px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 ${idx === 0 ? 'bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 border border-slate-700'}" data-idx="${idx}">
+                    <i class="fa-solid ${s.icon}"></i> ${s.name}
+                </button>
+            `).join('');
+            selectSubSector(0);
+        }
+
+        function selectSubSector(idx) {
+            const s = subSectorsData[idx];
+            document.querySelectorAll('.sub-tab').forEach((btn, i) => {
+                if (i === idx) {
+                    btn.className = "sub-tab px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25";
+                } else {
+                    btn.className = "sub-tab px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 bg-white/5 text-slate-300 hover:bg-white/15 border border-white/10";
+                }
+            });
+
+            document.getElementById('sub-icon').innerHTML = `<i class="fa-solid ${s.icon}"></i>`;
+            document.getElementById('sub-title').textContent = s.name;
+            document.getElementById('sub-tag').textContent = s.tag;
+            document.getElementById('sub-logic').textContent = s.logic;
+            document.getElementById('sub-constraint').textContent = s.constraint;
+            document.getElementById('sub-deepdive').innerHTML = `<i class="fa-solid fa-circle-info text-sky-400 mr-1.5"></i> <strong>Survey Evidence:</strong> ${s.deepdive}`;
+
+            const imgEl = document.getElementById('sub-image');
+            imgEl.src = s.img;
+            document.getElementById('sub-img-caption').textContent = s.caption;
+
+            document.getElementById('sub-metrics').innerHTML = s.metrics.map(m => `
+                <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-col justify-center">
+                    <div class="text-[10px] text-slate-400 uppercase tracking-wider">${m.label}</div>
+                    <div class="text-lg sm:text-xl font-extrabold text-white font-display my-0.5">${m.val}</div>
+                    <div class="text-[10px] text-sky-400 font-mono">${m.sub}</div>
+                </div>
+            `).join('');
+        }
+
+        function switchEvalTab(tab) {
+            const swotView = document.getElementById('view-swot');
+            const critView = document.getElementById('view-critique');
+            const btnSwot = document.getElementById('btn-swot');
+            const btnCrit = document.getElementById('btn-critique');
+
+            if (tab === 'swot') {
+                swotView.classList.remove('hidden');
+                swotView.classList.add('grid');
+                critView.classList.add('hidden');
+                critView.classList.remove('grid');
+                btnSwot.className = "px-3.5 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs transition";
+                btnCrit.className = "px-3.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 font-semibold text-xs border border-slate-700 transition";
+            } else {
+                critView.classList.remove('hidden');
+                critView.classList.add('grid');
+                swotView.classList.add('hidden');
+                swotView.classList.remove('grid');
+                btnCrit.className = "px-3.5 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs transition";
+                btnSwot.className = "px-3.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 font-semibold text-xs border border-slate-700 transition";
+            }
+        }
+
+        function renderRecommendations(filter = 'all') {
+            const grid = document.getElementById('recs-grid');
+            const filtered = filter === 'all' ? recommendationsData : recommendationsData.filter(r => r.timeframe === filter);
+            grid.innerHTML = filtered.map(r => {
+                let badgeColor = "bg-sky-500/20 text-sky-300";
+                if (r.timeframe === "Medium") badgeColor = "bg-amber-500/20 text-amber-300";
+                if (r.timeframe === "Medium to long") badgeColor = "bg-indigo-500/20 text-indigo-300";
+
+                return `
+                    <div class="glass-card p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono font-bold text-sky-400">REC #${r.num}</span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${badgeColor}">${r.timeframe}</span>
+                            </div>
+                            <h3 class="text-sm font-bold text-white leading-snug mb-1.5">${r.title}</h3>
+                            <p class="text-xs text-slate-300 leading-relaxed mb-3">${r.desc}</p>
+                        </div>
+                        <div class="pt-2.5 border-t border-slate-800 space-y-1 text-[11px]">
+                            <div class="text-slate-400"><strong class="text-slate-200">Lead:</strong> ${r.agencies}</div>
+                            <div class="text-emerald-400"><strong class="text-slate-200">KPI:</strong> ${r.indicator}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterRecs(tf) {
+            document.querySelectorAll('.rec-filter-btn').forEach(btn => {
+                if (btn.textContent.toLowerCase().includes(tf.toLowerCase().split(' ')[0]) || (tf === 'all' && btn.textContent.includes('All'))) {
+                    btn.className = "rec-filter-btn px-3 py-1 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs";
+                } else {
+                    btn.className = "rec-filter-btn px-3 py-1 rounded-lg text-slate-300 text-xs";
+                }
+            });
+            renderRecommendations(tf);
+            initFramerInteractions();
+        }
+
+        /* ==========================================================================
+           FRAMER INTERACTIVE 3D TILT & SPECULAR CURSOR SPOTLIGHT ENGINE
+           ========================================================================== */
+        function initFramerInteractions() {
+            const cards = document.querySelectorAll('.glass-card');
+            cards.forEach(card => {
+                card.onmousemove = (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+
+                    if (card.classList.contains('framer-tilt') && window.innerWidth > 768) {
+                        const centerX = rect.width / 2;
+                        const centerY = rect.height / 2;
+                        const rotateX = ((y - centerY) / centerY) * -4.5;
+                        const rotateY = ((x - centerX) / centerX) * 4.5;
+                        card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.015, 1.015, 1.015)`;
+                    }
+                };
+                card.onmouseleave = () => {
+                    if (card.classList.contains('framer-tilt')) {
+                        card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+                    }
+                };
+            });
+        }
+
+        /* ==========================================================================
+           3. SLIDE NAVIGATION & OVERVIEW MATRIX ENGINE
+           ========================================================================== */
+        let slides = [];
+        let totalSlides = 0;
+        let currentSlide = 0;
+        let targetCamPos = { x: 0, y: 0, z: 28 };
+        let autoPlayInterval = null;
+
+        function initNavigation() {
+            slides = Array.from(document.querySelectorAll('.slide'));
+            totalSlides = slides.length;
+
+            // Populate slide overview grid modal
+            const overviewGrid = document.getElementById('overview-grid');
+            if (overviewGrid) {
+                overviewGrid.innerHTML = slideTitles.map((title, idx) => `
+                    <button onclick="goToSlide(${idx}); toggleOverview();" class="p-3.5 rounded-xl bg-white/5 hover:bg-sky-500/20 border border-white/10 hover:border-sky-400/50 text-left transition flex flex-col justify-between gap-2 group">
+                        <span class="text-[11px] font-mono text-sky-400">SLIDE ${String(idx + 1).padStart(2, '0')}</span>
+                        <span class="text-xs font-bold text-slate-200 group-hover:text-white leading-snug">${title.replace(/^\d+\.\s*/, '')}</span>
+                    </button>
+                `).join('');
+            }
+
+            goToSlide(0);
+        }
+
+        function goToSlide(index) {
+            if (index < 0) index = totalSlides - 1;
+            if (index >= totalSlides) index = 0;
+
+            slides.forEach((slide, i) => {
+                const transType = slide.dataset.transition || 'cube';
+                slide.classList.remove('active', 'prev-cube', 'next-cube', 'prev-flip', 'next-flip', 'prev-zoom', 'next-zoom');
+
+                if (i === index) {
+                    slide.classList.add('active');
+                    // Update 3D Three.js Camera Target
+                    const camCoords = (slide.dataset.camera || "0,0,26").split(',').map(Number);
+                    targetCamPos = { x: camCoords[0], y: camCoords[1], z: camCoords[2] };
+                } else if (i < index) {
+                    slide.classList.add(`prev-${transType}`);
+                } else {
+                    slide.classList.add(`next-${transType}`);
+                }
+            });
+
+            currentSlide = index;
+
+            // Update HUD Counter & Progress Bar if present
+            const counterEl = document.getElementById('slide-counter');
+            if (counterEl) {
+                counterEl.textContent = `${String(currentSlide + 1).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+            }
+            const progressEl = document.getElementById('progress-bar');
+            if (progressEl) {
+                progressEl.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+            }
+
+            // Update Dots if present
+            const dotsContainer = document.getElementById('slide-dots');
+            if (dotsContainer) {
+                const dots = dotsContainer.children;
+                Array.from(dots).forEach((dot, i) => {
+                    dot.className = `h-2 rounded-full transition-all ${i === currentSlide ? 'w-6 bg-sky-400' : 'w-2 bg-slate-600 hover:bg-slate-400'}`;
+                });
+            }
+        }
+
+        // Keyboard & Touch Swipe Navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('overview-modal');
+                if (!modal.classList.contains('hidden')) toggleOverview();
+            }
+        });
+
+        let touchStartX = 0;
+        document.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+
+        document.addEventListener('touchend', e => {
+            const touchEndX = e.changedTouches[0].screenX;
+            if (touchStartX - touchEndX > 60) nextSlide();
+            if (touchEndX - touchStartX > 60) prevSlide();
+        }, { passive: true });
+
+        /* ==========================================================================
+           4. THREE.JS INTERACTIVE 3D BACKGROUND ENGINE
+           ========================================================================== */
+        let scene, camera, renderer, globeGroup, particlesMesh;
+        let mouseX = 0, mouseY = 0;
+
+        function initThreeJS() {
+            const canvas = document.getElementById('bg-canvas');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x060913, 0.022);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0, 28);
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            globeGroup = new THREE.Group();
+            scene.add(globeGroup);
+
+            // Wireframe Icosahedron (Global Digital Network Metaphor)
+            const icoGeo = new THREE.IcosahedronGeometry(11, 2);
+            const icoMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.12
+            });
+            const icoMesh = new THREE.Mesh(icoGeo, icoMat);
+            globeGroup.add(icoMesh);
+
+            // Inner Core Octahedron
+            const coreGeo = new THREE.OctahedronGeometry(6.5, 1);
+            const coreMat = new THREE.MeshBasicMaterial({
+                color: 0x818cf8,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.15
+            });
+            const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+            globeGroup.add(coreMesh);
+
+            // Orbiting Data Rings
+            const ringGeo = new THREE.TorusGeometry(15, 0.04, 16, 100);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.25 });
+            const ring1 = new THREE.Mesh(ringGeo, ringMat);
+            ring1.rotation.x = Math.PI / 2.5;
+            globeGroup.add(ring1);
+
+            const ring2 = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.2 }));
+            ring2.rotation.y = Math.PI / 3;
+            globeGroup.add(ring2);
+
+            // Ambient Floating Data Nodes (Particles)
+            const partGeo = new THREE.BufferGeometry();
+            const partCount = 550;
+            const posArray = new Float32Array(partCount * 3);
+            for (let i = 0; i < partCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 75;
+            }
+            partGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            const partMat = new THREE.PointsMaterial({
+                size: 0.18,
+                color: 0x7dd3fc,
+                transparent: true,
+                opacity: 0.65
+            });
+            particlesMesh = new THREE.Points(partGeo, partMat);
+            scene.add(particlesMesh);
+
+            // Mouse Parallax Listener
+            document.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+                mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function animateThreeJS() {
+            requestAnimationFrame(animateThreeJS);
+
+            // Smooth continuous rotation
+            globeGroup.rotation.y += 0.0022;
+            globeGroup.rotation.x += 0.0008;
+            particlesMesh.rotation.y -= 0.0006;
+
+            // Smooth camera interpolation toward active slide's 3D vantage point + mouse parallax
+            const desiredX = targetCamPos.x + mouseX * 3.5;
+            const desiredY = targetCamPos.y - mouseY * 3.5;
+            const desiredZ = targetCamPos.z;
+
+            camera.position.x += (desiredX - camera.position.x) * 0.04;
+            camera.position.y += (desiredY - camera.position.y) * 0.04;
+            camera.position.z += (desiredZ - camera.position.z) * 0.04;
+            camera.lookAt(0, 0, 0);
+
+            renderer.render(scene, camera);
+        }
+
+        // Initialize everything on window load
+        window.onload = function () {
+            renderLenses();
+            renderGlobalBars();
+            renderSubSectors();
+            renderRecommendations();
+            initNavigation();
+            initFramerInteractions();
+            initThreeJS();
+            animateThreeJS();
+        };
+    </script>
+</body>
+</html>
